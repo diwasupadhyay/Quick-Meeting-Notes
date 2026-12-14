@@ -16,6 +16,7 @@ use super::storage_service::{read_optional, write_atomic};
 
 const EVENTS_URL: &str = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 pub const SYNC_EVERY_MINUTES: i64 = 30;
+const FIELDS: &str = "summary,nextPageToken,items(id,status,summary,eventType,start,end,attendees(self,responseStatus))";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Meeting {
@@ -79,12 +80,14 @@ fn active(meetings: &[Meeting], now: DateTime<Utc>) -> Vec<&Meeting> {
         .collect()
 }
 
-/// Finished within the last hour: offered for late notes, never picked for the user.
-fn just_ended(meetings: &[Meeting], now: DateTime<Utc>) -> Vec<&Meeting> {
-    meetings
+/// Everything on today's date, earliest first: what the user can file a note under by hand.
+fn on_day(meetings: &[Meeting], day: chrono::NaiveDate) -> Vec<&Meeting> {
+    let mut today: Vec<_> = meetings
         .iter()
-        .filter(|m| m.end <= now && now - m.end < Duration::hours(1))
-        .collect()
+        .filter(|m| m.start.with_timezone(&Local).date_naive() == day)
+        .collect();
+    today.sort_by_key(|m| m.start);
+    today
 }
 
 /// When the set of active meetings next changes, so the UI can wait instead of polling.
@@ -128,6 +131,7 @@ pub struct ActiveMeeting {
     id: String,
     title: String,
     time: String,
+    ended: bool,
 }
 
 impl From<&Meeting> for ActiveMeeting {
@@ -136,6 +140,7 @@ impl From<&Meeting> for ActiveMeeting {
             id: m.id.clone(),
             title: m.title.clone(),
             time: m.time_range(),
+            ended: m.end <= Utc::now(),
         }
     }
 }
@@ -148,7 +153,7 @@ pub struct Snapshot {
     last_sync: Option<DateTime<Utc>>,
     error: Option<String>,
     meetings: Vec<ActiveMeeting>,
-    recent: Vec<ActiveMeeting>,
+    today: Vec<ActiveMeeting>,
     next_change: Option<DateTime<Utc>>,
 }
 
@@ -196,7 +201,7 @@ impl Calendar {
                 .into_iter()
                 .map(ActiveMeeting::from)
                 .collect(),
-            recent: just_ended(&cache.meetings, now)
+            today: on_day(&cache.meetings, Local::now().date_naive())
                 .into_iter()
                 .map(ActiveMeeting::from)
                 .collect(),
@@ -315,6 +320,8 @@ fn fetch() -> Result<(Option<String>, Vec<Meeting>), AuthError> {
             .header("Authorization", &bearer)
             .query("singleEvents", "true")
             .query("maxResults", "250")
+            // Only what is used: less to download, and no descriptions or guest lists.
+            .query("fields", FIELDS)
             .query("timeMin", &from)
             .query("timeMax", &to);
         if let Some(page) = &page {
@@ -391,8 +398,12 @@ mod tests {
         assert_eq!(ids("10:45"), ["a", "b"]);
         assert_eq!(ids("11:00"), ["b"]);
         assert!(ids("09:59").is_empty());
-        let ended = |t: &str| just_ended(&meetings, at(t)).len();
-        assert_eq!((ended("11:00"), ended("11:45"), ended("12:30")), (1, 2, 0));
+        let day = |t: &str| at(t).with_timezone(&Local).date_naive();
+        let order: Vec<_> = on_day(&meetings, day("10:00"))
+            .iter()
+            .map(|m| &m.id)
+            .collect();
+        assert_eq!(order, ["a", "b"]);
         assert_eq!(next_change(&meetings, at("10:45")), Some(at("11:00")));
         assert_eq!(next_change(&meetings, at("12:00")), None);
     }

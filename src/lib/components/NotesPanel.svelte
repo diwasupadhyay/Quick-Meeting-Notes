@@ -24,7 +24,7 @@
   let text = $state("");
   let time = "";
   let lastEdit = 0;
-  let done = $state<{ time: string; text: string; meeting: string | null }[]>([]);
+  let done = $state<{ id: string; time: string; text: string; meeting: Meeting | null }[]>([]);
   let status = $state<"" | "Saving" | "Saved" | "Not saved">("");
   let error = $state("");
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -45,20 +45,45 @@
   /** A pick only counts for the meetings it was made among; when they change, ask again. */
   let choice = $state<{ id: string | null; key: string }>();
   const activeKey = $derived(active.map((m) => m.id).sort().join());
-  const selection = $derived(selectMeeting(active, choice?.key === activeKey ? choice.id : undefined));
   /** Fixed when typing starts, so a meeting ending mid-sentence doesn't move the note. */
   let draft = $state<Meeting | null>(null);
+  // Every meeting of the day, so a wrong guess can always be corrected.
+  const all = $derived.by(() => {
+    const today = calendar?.today ?? [];
+    return [...today, ...active.filter((a) => !today.some((m) => m.id === a.id))];
+  });
+  const selection = $derived.by(() => {
+    const picked = choice?.key === activeKey ? choice.id : undefined;
+    const byHand = all.find((m) => m.id === picked);
+    return byHand ? { meeting: byHand, needsChoice: false } : selectMeeting(active, picked);
+  });
   const current = $derived(text ? draft : selection.meeting);
   const needsChoice = $derived(selection.needsChoice && !current);
-  const ended = $derived((calendar?.recent ?? []).filter((m) => !active.some((a) => a.id === m.id)));
-  const options = $derived.by(() => {
-    const list = [...active, ...ended];
-    return current && !list.some((m) => m.id === current.id) ? [current, ...list] : list;
-  });
+  const options = $derived(
+    current && !all.some((m) => m.id === current.id) ? [current, ...all] : all,
+  );
 
-  function note(meeting: Meeting) {
-    if (ended.some((m) => m.id === meeting.id)) return "ended";
-    return active.some((m) => m.id === meeting.id && "over" in m && m.over) ? "running over" : meeting.time;
+  function label(meeting: Meeting) {
+    const live = active.find((m) => m.id === meeting.id);
+    if (!live) return `${meeting.title} · ${meeting.time}`;
+    return `${meeting.title} · ${"over" in live && live.over ? "running over" : "now"} · ${meeting.time}`;
+  }
+
+  /** Re-files a saved note that landed in the wrong section. */
+  function move(note: (typeof done)[number], value: string) {
+    const meeting = options.find((m) => m.id === value) ?? null;
+    queue = queue.then(async (ok) => {
+      try {
+        await api.saveNote(note.id, note.text, meeting?.id ?? null);
+        note.meeting = meeting;
+        error = "";
+        status = "Saved";
+      } catch (e) {
+        error = String(e);
+        status = "Not saved";
+      }
+      return ok;
+    });
   }
 
   export function focus() {
@@ -75,7 +100,7 @@
     const finished = text;
     // Keep the draft if it failed to save, or if more was typed while saving.
     if (!(await flush()) || text !== finished) return;
-    done.push({ time, text: finished.trim(), meeting: draft?.title ?? null });
+    done.push({ id, time, text: finished.trim(), meeting: draft });
     text = "";
     status = "Saved";
     id = newId();
@@ -92,7 +117,8 @@
       try {
         const meeting = draft;
         time = await api.saveNote(id, text, meeting?.id ?? null);
-        if (meeting) last = { meeting: { id: meeting.id, title: meeting.title, time: meeting.time }, at: Date.now() };
+        // Only a meeting that is on now can run over.
+        if (meeting && active.some((m) => m.id === meeting.id)) last = { meeting: { id: meeting.id, title: meeting.title, time: meeting.time }, at: Date.now() };
         error = "";
         status = dirty ? "Saving" : "Saved";
         return true;
@@ -120,7 +146,7 @@
   function pick(value: string) {
     const picked = options.find((m) => m.id === value) ?? null;
     // Picking a finished meeting means the call is still going.
-    if (picked && !active.some((m) => m.id === value)) last = { meeting: picked, at: Date.now() };
+    if (picked?.ended && !active.some((m) => m.id === value)) last = { meeting: picked, at: Date.now() };
     choice = { id: picked?.id ?? null, key: activeKey };
     draft = picked;
     if (text) {
@@ -163,9 +189,7 @@
         <option value="?" disabled>{active.length} meetings: choose one</option>
       {/if}
       {#each options as meeting (meeting.id)}
-        <option value={meeting.id}>
-          {meeting.title} · {note(meeting)}
-        </option>
+        <option value={meeting.id}>{label(meeting)}</option>
       {/each}
       <option value="">Unassigned Notes</option>
     </select>
@@ -181,10 +205,24 @@
 
 {#if done.length}
   <ul bind:this={history} aria-label="Notes saved this session">
-    {#each done as note}
+    {#each done as note (note.id)}
       <li>
         <time>{note.time.slice(0, 5)}</time>
-        <span title={note.meeting ?? "Unassigned Notes"}>{note.text}</span>
+        <span>{note.text}</span>
+        {#if options.length}
+          <select
+            class="refile"
+            aria-label="Move this note to another meeting"
+            title="Filed under {note.meeting?.title ?? 'Unassigned Notes'}. Change to move it."
+            value={note.meeting?.id ?? ""}
+            onchange={(e) => move(note, e.currentTarget.value)}
+          >
+            {#each options as meeting (meeting.id)}
+              <option value={meeting.id}>{meeting.title}</option>
+            {/each}
+            <option value="">Unassigned</option>
+          </select>
+        {/if}
       </li>
     {/each}
   </ul>

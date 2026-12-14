@@ -18,6 +18,7 @@ export interface Meeting {
   id: string;
   title: string;
   time: string;
+  ended?: boolean;
 }
 
 export interface CalendarState {
@@ -27,8 +28,8 @@ export interface CalendarState {
   error: string | null;
   /** Meetings happening right now. */
   meetings: Meeting[];
-  /** Finished within the last hour. */
-  recent: Meeting[];
+  /** Everything on today's calendar. */
+  today: Meeting[];
   nextChange: string | null;
 }
 
