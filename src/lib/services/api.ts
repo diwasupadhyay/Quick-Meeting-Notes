@@ -27,6 +27,8 @@ export interface CalendarState {
   error: string | null;
   /** Meetings happening right now. */
   meetings: Meeting[];
+  /** Finished within the last hour. */
+  recent: Meeting[];
   nextChange: string | null;
 }
 

@@ -8,7 +8,8 @@ Shortcut: `Ctrl+Shift+Space` (Windows), `Option+Shift+Space` (macOS). `Enter` st
 `Shift+Enter` adds a line, `Esc` hides the panel.
 
 If a call runs over, the meeting you were writing in stays selected until an hour after your last
-note. If another meeting has started by then, the panel asks which one. An icon in the system tray / menu bar shows or
+note. If another meeting has started by then, the panel asks which one. Meetings that ended in the
+last hour can also be picked from the list. An icon in the system tray / menu bar shows or
 hides it too, and its menu has Quit.
 
 ## Develop

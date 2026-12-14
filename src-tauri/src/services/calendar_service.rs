@@ -79,6 +79,14 @@ fn active(meetings: &[Meeting], now: DateTime<Utc>) -> Vec<&Meeting> {
         .collect()
 }
 
+/// Finished within the last hour: offered for late notes, never picked for the user.
+fn just_ended(meetings: &[Meeting], now: DateTime<Utc>) -> Vec<&Meeting> {
+    meetings
+        .iter()
+        .filter(|m| m.end <= now && now - m.end < Duration::hours(1))
+        .collect()
+}
+
 /// When the set of active meetings next changes, so the UI can wait instead of polling.
 fn next_change(meetings: &[Meeting], now: DateTime<Utc>) -> Option<DateTime<Utc>> {
     meetings
@@ -122,6 +130,16 @@ pub struct ActiveMeeting {
     time: String,
 }
 
+impl From<&Meeting> for ActiveMeeting {
+    fn from(m: &Meeting) -> Self {
+        Self {
+            id: m.id.clone(),
+            title: m.title.clone(),
+            time: m.time_range(),
+        }
+    }
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Snapshot {
@@ -130,6 +148,7 @@ pub struct Snapshot {
     last_sync: Option<DateTime<Utc>>,
     error: Option<String>,
     meetings: Vec<ActiveMeeting>,
+    recent: Vec<ActiveMeeting>,
     next_change: Option<DateTime<Utc>>,
 }
 
@@ -175,11 +194,11 @@ impl Calendar {
             error: inner.error.clone(),
             meetings: active(&cache.meetings, now)
                 .into_iter()
-                .map(|m| ActiveMeeting {
-                    id: m.id.clone(),
-                    title: m.title.clone(),
-                    time: m.time_range(),
-                })
+                .map(ActiveMeeting::from)
+                .collect(),
+            recent: just_ended(&cache.meetings, now)
+                .into_iter()
+                .map(ActiveMeeting::from)
                 .collect(),
             next_change: next_change(&cache.meetings, now),
         }
@@ -372,6 +391,8 @@ mod tests {
         assert_eq!(ids("10:45"), ["a", "b"]);
         assert_eq!(ids("11:00"), ["b"]);
         assert!(ids("09:59").is_empty());
+        let ended = |t: &str| just_ended(&meetings, at(t)).len();
+        assert_eq!((ended("11:00"), ended("11:45"), ended("12:30")), (1, 2, 0));
         assert_eq!(next_change(&meetings, at("10:45")), Some(at("11:00")));
         assert_eq!(next_change(&meetings, at("12:00")), None);
     }

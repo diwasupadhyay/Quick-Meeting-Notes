@@ -1,7 +1,7 @@
 <script lang="ts">
   import { PhysicalSize } from "@tauri-apps/api/dpi";
   import { getCurrentWindow } from "@tauri-apps/api/window";
-  import { onMount, tick, untrack } from "svelte";
+  import { onMount, tick } from "svelte";
   import { api, type CalendarState, type Meeting } from "../services/api";
   import { selectMeeting, withOverrun } from "../utils/meetings";
   import { displayShortcut } from "../utils/shortcut";
@@ -42,22 +42,24 @@
       Date.now(),
     ),
   );
-  let choice = $state<string | null | undefined>(undefined);
-  const selection = $derived(selectMeeting(active, choice));
+  /** A pick only counts for the meetings it was made among; when they change, ask again. */
+  let choice = $state<{ id: string | null; key: string }>();
+  const activeKey = $derived(active.map((m) => m.id).sort().join());
+  const selection = $derived(selectMeeting(active, choice?.key === activeKey ? choice.id : undefined));
   /** Fixed when typing starts, so a meeting ending mid-sentence doesn't move the note. */
   let draft = $state<Meeting | null>(null);
   const current = $derived(text ? draft : selection.meeting);
   const needsChoice = $derived(selection.needsChoice && !current);
-  const options = $derived(
-    current && !active.some((m) => m.id === current.id) ? [current, ...active] : active,
-  );
-
-  // A different set of running meetings means asking again.
-  const activeKey = $derived(active.map((m) => m.id).sort().join());
-  $effect(() => {
-    activeKey;
-    untrack(() => (choice = undefined));
+  const ended = $derived((calendar?.recent ?? []).filter((m) => !active.some((a) => a.id === m.id)));
+  const options = $derived.by(() => {
+    const list = [...active, ...ended];
+    return current && !list.some((m) => m.id === current.id) ? [current, ...list] : list;
   });
+
+  function note(meeting: Meeting) {
+    if (ended.some((m) => m.id === meeting.id)) return "ended";
+    return active.some((m) => m.id === meeting.id && "over" in m && m.over) ? "running over" : meeting.time;
+  }
 
   export function focus() {
     textarea.focus();
@@ -116,8 +118,11 @@
   }
 
   function pick(value: string) {
-    choice = value || null;
-    draft = options.find((m) => m.id === value) ?? null;
+    const picked = options.find((m) => m.id === value) ?? null;
+    // Picking a finished meeting means the call is still going.
+    if (picked && !active.some((m) => m.id === value)) last = { meeting: picked, at: Date.now() };
+    choice = { id: picked?.id ?? null, key: activeKey };
+    draft = picked;
     if (text) {
       dirty = true;
       flush();
@@ -159,7 +164,7 @@
       {/if}
       {#each options as meeting (meeting.id)}
         <option value={meeting.id}>
-          {meeting.title} · {active.some((m) => m.id === meeting.id && "over" in m && m.over) ? "running over" : meeting.time}
+          {meeting.title} · {note(meeting)}
         </option>
       {/each}
       <option value="">Unassigned Notes</option>
