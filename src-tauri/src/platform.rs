@@ -30,9 +30,7 @@ pub fn tray_icon(
     #[cfg(target_os = "macos")]
     {
         let _ = app;
-        builder
-            .icon(tauri::include_image!("icons/tray-mac.png"))
-            .icon_as_template(true)
+        builder.icon_templated(tauri::include_image!("icons/tray-mac.png"))
     }
     #[cfg(not(target_os = "macos"))]
     match app.default_window_icon() {
