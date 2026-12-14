@@ -10,6 +10,7 @@
   const MAX_HEIGHT = 560; // logical px; past this the textarea scrolls
   const DEBOUNCE_MS = 400;
   const RETRY_MS = 5000;
+  const STALE_DRAFT_MS = 5 * 60 * 1000;
 
   let textarea: HTMLTextAreaElement;
   let history = $state<HTMLUListElement>();
@@ -19,6 +20,7 @@
   let id = newId();
   let text = $state("");
   let time = "";
+  let lastEdit = 0;
   let done = $state<{ time: string; text: string; meeting: string | null }[]>([]);
   let status = $state<"" | "Saving" | "Saved" | "Not saved">("");
   let error = $state("");
@@ -51,6 +53,24 @@
     textarea.focus();
   }
 
+  /** A note left untouched for a while is finished: what's typed next gets its own time. */
+  export function shown() {
+    if (text.trim() && Date.now() - lastEdit > STALE_DRAFT_MS) finish();
+    focus();
+  }
+
+  async function finish() {
+    const finished = text;
+    // Keep the draft if it failed to save, or if more was typed while saving.
+    if (!(await flush()) || text !== finished) return;
+    done.push({ time, text: finished.trim(), meeting: draft?.title ?? null });
+    text = "";
+    status = "Saved";
+    id = newId();
+    await tick();
+    history?.scrollTo({ top: history.scrollHeight });
+  }
+
   /** Writes any pending text now. False means it could not be saved. */
   export function flush(): Promise<boolean> {
     clearTimeout(timer);
@@ -76,6 +96,7 @@
 
   function schedule() {
     dirty = true;
+    lastEdit = Date.now();
     status = "Saving";
     clearTimeout(timer);
     timer = setTimeout(flush, DEBOUNCE_MS);
@@ -104,18 +125,10 @@
     if (height > size.height) await appWindow.setSize(new PhysicalSize(size.width, height));
   }
 
-  async function onkeydown(e: KeyboardEvent) {
+  function onkeydown(e: KeyboardEvent) {
     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
     e.preventDefault();
-    if (!text.trim()) return;
-    const finished = text;
-    // Keep the draft if it failed to save, or if more was typed while saving.
-    if (!(await flush()) || text !== finished) return;
-    done.push({ time, text: finished.trim(), meeting: draft?.title ?? null });
-    text = "";
-    id = newId();
-    await tick();
-    history?.scrollTo({ top: history.scrollHeight });
+    if (text.trim()) finish();
   }
 
   onMount(focus);

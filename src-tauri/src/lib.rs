@@ -75,10 +75,11 @@ pub fn run() {
                 settings_path,
                 startup_error: (!errors.is_empty()).then(|| errors.join(" ")),
             });
+            // Shown before the calendar is managed, so only the schedule syncs at startup.
+            window::show(app.handle());
             app.manage(Calendar::load(
                 app.path().app_data_dir()?.join("calendar.json"),
             ));
-            window::show(app.handle());
             commands::calendar::start_schedule(app.handle().clone());
             Ok(())
         })

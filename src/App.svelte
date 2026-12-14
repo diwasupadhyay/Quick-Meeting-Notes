@@ -35,7 +35,7 @@
       listen("calendar-changed", loadCalendar),
       listen("panel-shown", () => {
         loadCalendar();
-        if (!showSettings) notes?.focus();
+        if (!showSettings) notes?.shown();
       }),
     ];
     return () => listeners.forEach((l) => l.then((unlisten) => unlisten()));
