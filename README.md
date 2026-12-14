@@ -5,7 +5,10 @@ one per day, in `Documents/Quick Meeting Notes`. Google Calendar (read-only) nam
 meeting you're in.
 
 Shortcut: `Ctrl+Shift+Space` (Windows), `Option+Shift+Space` (macOS). `Enter` starts a new note,
-`Shift+Enter` adds a line, `Esc` hides the panel. An icon in the system tray / menu bar shows or
+`Shift+Enter` adds a line, `Esc` hides the panel.
+
+If a call runs over, the meeting you were writing in stays selected until an hour after your last
+note. If another meeting has started by then, the panel asks which one. An icon in the system tray / menu bar shows or
 hides it too, and its menu has Quit.
 
 ## Develop
@@ -69,6 +72,7 @@ Before public distribution: add an Apple Developer ID and notarisation
 - The note appears in `~/Documents/Quick Meeting Notes` (allow the folder prompt).
 - Settings → Connect, sign in with a test-user Gmail, and check the current meeting shows.
 - With two overlapping events, the panel asks which one.
+- Take a note in a meeting and keep writing after its end time: it stays selected as "running over".
 - After sleeping the Mac for 30+ minutes, the meeting shown is still correct.
 - Quit from Settings, reopen: earlier notes are still in the file.
 

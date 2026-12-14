@@ -3,7 +3,7 @@
   import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount, tick, untrack } from "svelte";
   import { api, type CalendarState, type Meeting } from "../services/api";
-  import { selectMeeting } from "../utils/meetings";
+  import { selectMeeting, withOverrun } from "../utils/meetings";
   import { displayShortcut } from "../utils/shortcut";
 
   let { calendar, shortcut }: { calendar?: CalendarState; shortcut?: string } = $props();
@@ -32,7 +32,16 @@
   // Saves run one at a time so an older one can never land after a newer one.
   let queue: Promise<boolean> = Promise.resolve(true);
 
-  const active = $derived(calendar?.meetings ?? []);
+  // shortcut: forgotten if the app restarts mid-call; persist it if that happens to anyone.
+  let last = $state<{ meeting: Meeting; at: number }>();
+  // Date.now() isn't reactive; the calendar is reloaded whenever the panel is shown.
+  const active = $derived(
+    withOverrun(
+      calendar?.meetings ?? [],
+      calendar?.status === "disconnected" ? undefined : last,
+      Date.now(),
+    ),
+  );
   let choice = $state<string | null | undefined>(undefined);
   const selection = $derived(selectMeeting(active, choice));
   /** Fixed when typing starts, so a meeting ending mid-sentence doesn't move the note. */
@@ -44,7 +53,7 @@
   );
 
   // A different set of running meetings means asking again.
-  const activeKey = $derived(active.map((m) => m.id).join());
+  const activeKey = $derived(active.map((m) => m.id).sort().join());
   $effect(() => {
     activeKey;
     untrack(() => (choice = undefined));
@@ -79,7 +88,9 @@
       if (!dirty) return true;
       dirty = false;
       try {
-        time = await api.saveNote(id, text, draft?.id ?? null);
+        const meeting = draft;
+        time = await api.saveNote(id, text, meeting?.id ?? null);
+        if (meeting) last = { meeting: { id: meeting.id, title: meeting.title, time: meeting.time }, at: Date.now() };
         error = "";
         status = dirty ? "Saving" : "Saved";
         return true;
@@ -144,10 +155,12 @@
       onchange={(e) => pick(e.currentTarget.value)}
     >
       {#if needsChoice}
-        <option value="?" disabled>{active.length} meetings now: choose one</option>
+        <option value="?" disabled>{active.length} meetings: choose one</option>
       {/if}
       {#each options as meeting (meeting.id)}
-        <option value={meeting.id}>{meeting.title} · {meeting.time}</option>
+        <option value={meeting.id}>
+          {meeting.title} · {active.some((m) => m.id === meeting.id && "over" in m && m.over) ? "running over" : meeting.time}
+        </option>
       {/each}
       <option value="">Unassigned Notes</option>
     </select>
