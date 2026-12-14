@@ -12,6 +12,30 @@
   let showSettings = $state(false);
   let notes = $state<NotesPanel>();
 
+  let sync = $state<"idle" | "busy" | "done">("idle");
+  const linked = $derived(calendar?.status === "connected" || calendar?.status === "reconnect");
+  const syncHint = $derived(
+    calendar?.status === "reconnect"
+      ? "Sign-in expired: reconnect in Settings"
+      : (calendar?.error ??
+          (calendar?.lastSync
+            ? `Sync calendar (last ${new Date(calendar.lastSync).toLocaleTimeString([], { timeStyle: "short" })})`
+            : "Sync calendar")),
+  );
+
+  async function syncNow() {
+    if (calendar?.status === "reconnect") {
+      showSettings = true;
+      return;
+    }
+    sync = "busy";
+    // Long enough to be seen, even when Google answers instantly.
+    await Promise.all([api.calendarSync(), new Promise((r) => setTimeout(r, 500))]);
+    await loadCalendar();
+    sync = calendar?.error ? "idle" : "done";
+    setTimeout(() => (sync = "idle"), 1500);
+  }
+
   $effect(() => {
     const theme = info?.settings.theme ?? "system";
     if (theme === "system") delete document.documentElement.dataset.theme;
@@ -74,19 +98,34 @@
 
 <main>
   <header data-tauri-drag-region>
-    <span class="logo" aria-hidden="true"></span>
-    <strong class="title" data-tauri-drag-region>{showSettings ? "Settings" : "Quick Notes"}</strong>
-    <button
-      class="icon"
-      onclick={toggleSettings}
-      aria-label={showSettings ? "Back to notes" : "Settings"}
-      title={showSettings ? "Back to notes (Esc)" : "Settings"}
-    >
-      <Icon name={showSettings ? "back" : "settings"} />
-    </button>
-    <button class="icon" onclick={hide} aria-label="Hide" title="Hide (Esc)">
-      <Icon name="close" />
-    </button>
+    <div class="side">
+      <button class="traffic" onclick={hide} aria-label="Hide" title="Hide (Esc)">
+        <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" /></svg>
+      </button>
+    </div>
+    <strong data-tauri-drag-region>{showSettings ? "Settings" : "Quick Notes"}</strong>
+    <div class="side end">
+      {#if showSettings}
+        <button class="done" onclick={toggleSettings} title="Back to notes (Esc)">Done</button>
+      {:else}
+        {#if linked}
+          <button
+            class="icon"
+            class:spin={sync === "busy"}
+            class:warn={calendar?.error || calendar?.status === "reconnect"}
+            disabled={sync === "busy"}
+            onclick={syncNow}
+            aria-label="Sync calendar"
+            title={syncHint}
+          >
+            <Icon name={sync === "done" ? "check" : "sync"} />
+          </button>
+        {/if}
+        <button class="icon" onclick={toggleSettings} aria-label="Settings" title="Settings">
+          <Icon name="settings" />
+        </button>
+      {/if}
+    </div>
   </header>
 
   {#if loadError || info?.startupError}

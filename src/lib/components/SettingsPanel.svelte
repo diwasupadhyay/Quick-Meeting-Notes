@@ -127,10 +127,7 @@
   {#if error}<p class="error" role="alert">{error}</p>{/if}
 
   <div class="row about">
-    <small>
-      Version {info.version}. Notes stay on this computer and are kept forever.
-      Launch at startup, folder choice and retention are coming later.
-    </small>
+    <small>Version {info.version} · Notes stay on this computer.</small>
     <button onclick={quit}>Quit</button>
   </div>
 </section>
