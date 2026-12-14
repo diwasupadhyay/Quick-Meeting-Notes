@@ -127,7 +127,7 @@
   }
 
   function onkeydown(e: KeyboardEvent) {
-    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return;
     e.preventDefault();
     if (text.trim()) finish();
   }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { api, type AppInfo, type CalendarState, type Theme } from "../services/api";
-  import { displayShortcut, toAccelerator } from "../utils/shortcut";
+  import { displayShortcut, isReserved, toAccelerator } from "../utils/shortcut";
 
   let {
     info = $bindable(),
@@ -39,6 +39,10 @@
       return;
     }
     recording = false;
+    if (isReserved(shortcut, mac)) {
+      error = `${displayShortcut(shortcut, mac)} is needed by the system. Try another.`;
+      return;
+    }
     attempt(async () => {
       await api.setShortcut(shortcut);
       info.settings.shortcut = shortcut;
@@ -77,7 +81,13 @@
   <div class="card">
     <div class="row">
       <span>Show / hide shortcut</span>
-      <button onclick={() => (recording = true)} onkeydown={record} onblur={() => (recording = false)}>
+      <button
+        onclick={(e) => {
+          recording = true;
+          // macOS web views don't focus a clicked button, so its keys would never arrive.
+          e.currentTarget.focus();
+        }}
+        onkeydown={record} onblur={() => (recording = false)}>
         {recording ? "Press keys (Esc cancels)" : displayShortcut(info.settings.shortcut, mac)}
       </button>
     </div>

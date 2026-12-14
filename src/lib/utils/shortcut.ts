@@ -15,6 +15,12 @@ export function toAccelerator(e: KeyPress): string | null {
   return [...mods.filter(Boolean), e.code].join("+");
 }
 
+/** A global shortcut like these would break copy and paste everywhere, or never fire on a Mac. */
+export function isReserved(accelerator: string, mac: boolean): boolean {
+  const editing = new RegExp(`^${mac ? "Super" : "Ctrl"}\\+Key[ACVXZ]$`);
+  return editing.test(accelerator) || (mac && /^Super\+(Space|Tab)$/.test(accelerator));
+}
+
 export function displayShortcut(accelerator: string, mac: boolean): string {
   const names: Record<string, string> = mac
     ? { Ctrl: "⌃", Alt: "⌥", Shift: "⇧", Super: "⌘" }

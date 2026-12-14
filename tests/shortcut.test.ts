@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { displayShortcut, toAccelerator } from "../src/lib/utils/shortcut.ts";
+import { displayShortcut, isReserved, toAccelerator } from "../src/lib/utils/shortcut.ts";
 
 const press = (code: string, mods: Partial<Record<"ctrlKey" | "altKey" | "shiftKey" | "metaKey", boolean>>) => ({
   code,
@@ -22,4 +22,11 @@ test("builds accelerators and rejects unusable presses", () => {
 test("formats shortcuts per platform", () => {
   assert.equal(displayShortcut("Ctrl+Shift+KeyN", false), "Ctrl + Shift + N");
   assert.equal(displayShortcut("Alt+Shift+Space", true), "⌥ ⇧ Space");
+});
+
+test("refuses shortcuts the system needs", () => {
+  assert.ok(isReserved("Super+KeyC", true) && isReserved("Ctrl+KeyV", false));
+  assert.ok(isReserved("Super+Space", true));
+  assert.ok(!isReserved("Alt+Shift+Space", true) && !isReserved("Ctrl+Space", false));
+  assert.ok(!isReserved("Ctrl+Shift+KeyC", false) && !isReserved("Ctrl+KeyC", true));
 });
