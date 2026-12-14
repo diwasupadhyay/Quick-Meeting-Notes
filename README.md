@@ -5,7 +5,8 @@ one per day, in `Documents/Quick Meeting Notes`. Google Calendar (read-only) nam
 meeting you're in.
 
 Shortcut: `Ctrl+Shift+Space` (Windows), `Option+Shift+Space` (macOS). `Enter` starts a new note,
-`Shift+Enter` adds a line, `Esc` hides the panel.
+`Shift+Enter` adds a line, `Esc` hides the panel. An icon in the system tray / menu bar shows or
+hides it too, and its menu has Quit.
 
 ## Develop
 
@@ -53,7 +54,7 @@ It is ad-hoc signed, not notarised, so macOS blocks it on first open:
 
 1. Open the `.dmg` and drag the app to **Applications**.
 2. In Terminal: `xattr -cr "/Applications/Quick Meeting Notes.app"`
-3. Open the app. It has no Dock icon; use the shortcut, or open it again to show the panel.
+3. Open the app. It has no Dock icon; use the shortcut or the menu bar icon.
 
 Before public distribution: add an Apple Developer ID and notarisation
 ([Tauri guide](https://v2.tauri.app/distribute/sign/macos/)) using GitHub Actions secrets.
@@ -89,4 +90,4 @@ Before public distribution: add an Apple Developer ID and notarisation
 ## Not built yet
 
 Launch at startup, start minimised, default position setting, choosing the notes folder, retention,
-menu bar icon, dashboard and search.
+dashboard and search.

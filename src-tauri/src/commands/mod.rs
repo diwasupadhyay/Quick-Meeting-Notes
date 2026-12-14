@@ -9,7 +9,7 @@ use tauri::{AppHandle, State};
 use crate::services::calendar_service::Calendar;
 use crate::services::notes_service::{NotesStore, Section};
 use crate::services::settings_service::{self, Settings, Theme};
-use crate::{platform, window};
+use crate::{platform, tray, window};
 
 pub struct AppState {
     pub notes: Mutex<NotesStore>,
@@ -68,6 +68,7 @@ pub fn set_shortcut(
 ) -> Result<(), String> {
     let mut settings = state.settings.lock().unwrap();
     window::change_shortcut(&app, &settings.shortcut, &shortcut)?;
+    tray::set_shortcut_hint(&app, &shortcut);
     settings.shortcut = shortcut;
     settings_service::save(&state.settings_path, &settings)
         .map_err(|e| format!("Shortcut changed, but it couldn't be remembered: {e}"))

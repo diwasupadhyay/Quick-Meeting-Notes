@@ -4,8 +4,11 @@
   import { onMount, tick, untrack } from "svelte";
   import { api, type CalendarState, type Meeting } from "../services/api";
   import { selectMeeting } from "../utils/meetings";
+  import { displayShortcut } from "../utils/shortcut";
 
-  let { calendar }: { calendar?: CalendarState } = $props();
+  let { calendar, shortcut }: { calendar?: CalendarState; shortcut?: string } = $props();
+
+  const mac = navigator.userAgent.includes("Mac");
 
   const MAX_HEIGHT = 560; // logical px; past this the textarea scrolls
   const DEBOUNCE_MS = 400;
@@ -188,6 +191,6 @@
 {/if}
 
 <footer>
-  <span><kbd>↵</kbd> new note <kbd>⇧↵</kbd> new line <kbd>esc</kbd> hide</span>
+  <span><kbd>↵</kbd> new note <kbd>⇧↵</kbd> new line {#if shortcut}<kbd>{displayShortcut(shortcut, mac)}</kbd> show / hide{/if}</span>
   <span class="status" class:bad={status === "Not saved"} role="status">{status}</span>
 </footer>

@@ -19,7 +19,7 @@ base64 = "0.22"
 getrandom = "0.4"
 keyring = { version = "3", features = ["apple-native", "windows-native"] }
 sha2 = "0.11"
-tauri = { version = "2", features = ["macos-private-api"] }
+tauri = { version = "2", features = ["macos-private-api", "tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-global-shortcut = "2"
 tauri-plugin-single-instance = "2"

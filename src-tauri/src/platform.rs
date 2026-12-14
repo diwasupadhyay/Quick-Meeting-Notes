@@ -23,6 +23,24 @@ pub fn setup(app: &mut tauri::App) -> tauri::Result<()> {
     Ok(())
 }
 
+pub fn tray_icon(
+    app: &tauri::App,
+    builder: tauri::tray::TrayIconBuilder<tauri::Wry>,
+) -> tauri::tray::TrayIconBuilder<tauri::Wry> {
+    #[cfg(target_os = "macos")]
+    {
+        let _ = app;
+        builder
+            .icon(tauri::include_image!("icons/tray-mac.png"))
+            .icon_as_template(true)
+    }
+    #[cfg(not(target_os = "macos"))]
+    match app.default_window_icon() {
+        Some(icon) => builder.icon(icon.clone()),
+        None => builder,
+    }
+}
+
 pub fn open_folder(path: &Path) -> std::io::Result<()> {
     let program = if cfg!(target_os = "macos") {
         "open"

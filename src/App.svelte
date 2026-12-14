@@ -57,6 +57,7 @@
     loadCalendar();
     const listeners = [
       listen("calendar-changed", loadCalendar),
+      listen("quit-requested", quit),
       listen("panel-shown", () => {
         loadCalendar();
         if (!showSettings) notes?.shown();
@@ -98,13 +99,13 @@
 
 <main>
   <header data-tauri-drag-region>
-    <div class="side">
+    <div class="side" data-tauri-drag-region>
       <button class="traffic" onclick={hide} aria-label="Hide" title="Hide (Esc)">
         <svg viewBox="0 0 8 8" aria-hidden="true"><path d="M1.5 1.5l5 5M6.5 1.5l-5 5" /></svg>
       </button>
     </div>
     <strong data-tauri-drag-region>{showSettings ? "Settings" : "Quick Notes"}</strong>
-    <div class="side end">
+    <div class="side end" data-tauri-drag-region>
       {#if showSettings}
         <button class="done" onclick={toggleSettings} title="Back to notes (Esc)">Done</button>
       {:else}
@@ -121,6 +122,14 @@
             <Icon name={sync === "done" ? "check" : "sync"} />
           </button>
         {/if}
+        <button
+          class="icon"
+          onclick={() => api.openNotesFolder().catch((e) => (loadError = String(e)))}
+          aria-label="Open notes folder"
+          title="Open notes folder"
+        >
+          <Icon name="folder" />
+        </button>
         <button class="icon" onclick={toggleSettings} aria-label="Settings" title="Settings">
           <Icon name="settings" />
         </button>
@@ -134,7 +143,7 @@
 
   <!-- Kept mounted so an unfinished note survives a visit to Settings. -->
   <div class="view" hidden={showSettings}>
-    <NotesPanel bind:this={notes} {calendar} />
+    <NotesPanel bind:this={notes} {calendar} shortcut={info?.settings.shortcut} />
   </div>
   {#if showSettings && info}
     <SettingsPanel bind:info {calendar} {quit} />

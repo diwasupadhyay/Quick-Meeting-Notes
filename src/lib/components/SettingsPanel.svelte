@@ -34,7 +34,10 @@
       return;
     }
     const shortcut = toAccelerator(e);
-    if (!shortcut) return;
+    if (!shortcut) {
+      if (!/^(Control|Shift|Alt|Meta)/.test(e.code)) error = `Include ${mac ? "⌃, ⌥ or ⌘" : "Ctrl or Alt"}.`;
+      return;
+    }
     recording = false;
     attempt(async () => {
       await api.setShortcut(shortcut);
@@ -51,7 +54,9 @@
   }
 
   const lastSync = $derived(
-    calendar?.lastSync ? new Date(calendar.lastSync).toLocaleString() : "never",
+    calendar?.lastSync
+      ? new Date(calendar.lastSync).toLocaleTimeString([], { timeStyle: "short" })
+      : "never",
   );
 </script>
 
@@ -73,7 +78,7 @@
     <div class="row">
       <span>Show / hide shortcut</span>
       <button onclick={() => (recording = true)} onkeydown={record} onblur={() => (recording = false)}>
-        {recording ? "Press keys…" : displayShortcut(info.settings.shortcut, mac)}
+        {recording ? "Press keys (Esc cancels)" : displayShortcut(info.settings.shortcut, mac)}
       </button>
     </div>
     <div class="row">
@@ -97,29 +102,23 @@
         {@render signIn("Connect")}
       </div>
     {:else if calendar}
-      <span>
-        Google Calendar
-        <small>{calendar.account ?? "Connected"} · last synced {lastSync}</small>
-      </span>
-      {#if calendar.error}<p class="error">{calendar.error}</p>{/if}
-      <div class="actions">
+      <div class="row">
+        <span>Google Calendar<small class="clip">{calendar.account ?? "Connected"} · synced {lastSync}</small></span>
         {#if calendar.status === "reconnect"}
           {@render signIn("Reconnect")}
         {:else}
-          <button disabled={!!busy} onclick={() => attempt(api.calendarSync, "sync")}>
-            {busy === "sync" ? "Syncing…" : "Sync now"}
+          <button disabled={!!busy} onclick={() => attempt(api.calendarDisconnect, "disconnect")}>
+            Disconnect
           </button>
         {/if}
-        <button disabled={!!busy} onclick={() => attempt(api.calendarDisconnect, "disconnect")}>
-          Disconnect
-        </button>
       </div>
+      {#if calendar.error}<p class="error">{calendar.error}</p>{/if}
     {/if}
   </div>
 
   <div class="card">
     <div class="row">
-      <span>Notes folder<small>{info.notesDir}</small></span>
+      <span>Notes folder<small class="clip" title={info.notesDir}>{info.notesDir}</small></span>
       <button onclick={() => attempt(api.openNotesFolder)}>Open</button>
     </div>
   </div>

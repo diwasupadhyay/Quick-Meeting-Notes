@@ -79,6 +79,7 @@ jobs:
           name: ${{ env.NAME }}
           path: out/
           if-no-files-found: error
+          retention-days: 14 # keeps old builds from piling up
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

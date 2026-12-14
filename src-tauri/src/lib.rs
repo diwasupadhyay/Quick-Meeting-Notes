@@ -1,6 +1,7 @@
 mod commands;
 mod platform;
 mod services;
+mod tray;
 mod window;
 
 use std::sync::Mutex;
@@ -68,6 +69,10 @@ pub fn run() {
             platform::setup(app)?;
             if let Err(e) = window::register_shortcut(app.handle(), &settings.shortcut) {
                 errors.push(e);
+            }
+
+            if let Err(e) = tray::create(app, &settings.shortcut) {
+                errors.push(format!("Couldn't add the tray icon: {e}."));
             }
 
             app.manage(AppState {

@@ -38,12 +38,12 @@ pub fn hide(app: &AppHandle) {
     let _ = app.hide();
 }
 
-/// Hides only when the panel is already in use; otherwise brings it to the keyboard.
+/// The same keys hide a visible panel and bring back a hidden one.
 pub fn toggle(app: &AppHandle) {
     let Some(window) = app.get_webview_window("main") else {
         return;
     };
-    if window.is_visible().unwrap_or(false) && window.is_focused().unwrap_or(false) {
+    if window.is_visible().unwrap_or(false) {
         hide(app);
     } else {
         show(app);
