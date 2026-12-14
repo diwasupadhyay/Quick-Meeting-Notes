@@ -2,7 +2,8 @@
   let { name }: { name: "settings" | "back" | "close" } = $props();
 
   const paths = {
-    settings: "M2 5h5m4 0h3M2 11h3m4 0h5M9 3v4M7 9v4",
+    settings:
+      "M2 4.5h6.5m4 0H14M2 11.5h1.5m4 0H14M10.5 2.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4M5.5 9.5a2 2 0 1 0 0 4 2 2 0 0 0 0-4",
     back: "M10 3 5 8l5 5",
     close: "M4 4l8 8M12 4l-8 8",
   };

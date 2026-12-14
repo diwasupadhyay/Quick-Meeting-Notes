@@ -3,6 +3,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::services::auth_service;
 use crate::services::calendar_service::{Calendar, Snapshot, SYNC_EVERY_MINUTES};
 use crate::window;
 
@@ -49,6 +50,11 @@ pub fn calendar_connect(app: AppHandle, calendar: State<Calendar>) -> Result<(),
     window::show(&app);
     announce(&app);
     result
+}
+
+#[tauri::command]
+pub fn calendar_cancel_connect() {
+    auth_service::cancel_sign_in();
 }
 
 #[tauri::command(async)]

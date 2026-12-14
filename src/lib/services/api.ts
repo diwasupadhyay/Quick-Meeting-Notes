@@ -43,5 +43,6 @@ export const api = {
   calendarState: () => invoke<CalendarState>("calendar_state"),
   calendarSync: () => invoke<void>("calendar_sync"),
   calendarConnect: () => invoke<void>("calendar_connect"),
+  calendarCancelConnect: () => invoke<void>("calendar_cancel_connect"),
   calendarDisconnect: () => invoke<void>("calendar_disconnect"),
 };

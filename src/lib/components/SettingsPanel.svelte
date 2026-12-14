@@ -8,6 +8,7 @@
     quit,
   }: { info: AppInfo; calendar?: CalendarState; quit: () => void } = $props();
 
+  const themes: Theme[] = ["system", "light", "dark"];
   const mac = navigator.userAgent.includes("Mac");
   let recording = $state(false);
   let busy = $state("");
@@ -54,6 +55,19 @@
   );
 </script>
 
+{#snippet signIn(label: string)}
+  {#if busy === "connect"}
+    <span class="actions">
+      <small role="status">Waiting for browser…</small>
+      <button onclick={api.calendarCancelConnect}>Cancel</button>
+    </span>
+  {:else}
+    <button class="primary" disabled={!!busy} onclick={() => attempt(api.calendarConnect, "connect")}>
+      {label}
+    </button>
+  {/if}
+{/snippet}
+
 <section>
   <div class="card">
     <div class="row">
@@ -62,14 +76,16 @@
         {recording ? "Press keys…" : displayShortcut(info.settings.shortcut, mac)}
       </button>
     </div>
-    <label class="row">
+    <div class="row">
       <span>Appearance</span>
-      <select value={info.settings.theme} onchange={(e) => setTheme(e.currentTarget.value as Theme)}>
-        <option value="system">System</option>
-        <option value="light">Light</option>
-        <option value="dark">Dark</option>
-      </select>
-    </label>
+      <div class="segmented" role="group" aria-label="Appearance">
+        {#each themes as theme (theme)}
+          <button aria-pressed={info.settings.theme === theme} onclick={() => setTheme(theme)}>
+            {theme}
+          </button>
+        {/each}
+      </div>
+    </div>
   </div>
 
   <div class="card">
@@ -78,9 +94,7 @@
     {:else if calendar?.status === "disconnected"}
       <div class="row">
         <span>Google Calendar<small>Read-only. Names your notes after meetings.</small></span>
-        <button class="primary" disabled={!!busy} onclick={() => attempt(api.calendarConnect, "connect")}>
-          {busy === "connect" ? "Waiting for browser…" : "Connect"}
-        </button>
+        {@render signIn("Connect")}
       </div>
     {:else if calendar}
       <span>
@@ -90,9 +104,7 @@
       {#if calendar.error}<p class="error">{calendar.error}</p>{/if}
       <div class="actions">
         {#if calendar.status === "reconnect"}
-          <button class="primary" disabled={!!busy} onclick={() => attempt(api.calendarConnect, "connect")}>
-            Reconnect
-          </button>
+          {@render signIn("Reconnect")}
         {:else}
           <button disabled={!!busy} onclick={() => attempt(api.calendarSync, "sync")}>
             {busy === "sync" ? "Syncing…" : "Sync now"}

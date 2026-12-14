@@ -43,6 +43,7 @@ pub fn run() {
             commands::calendar::calendar_state,
             commands::calendar::calendar_sync,
             commands::calendar::calendar_connect,
+            commands::calendar::calendar_cancel_connect,
             commands::calendar::calendar_disconnect,
         ])
         .on_window_event(|window, event| {

@@ -3,6 +3,7 @@
 
 use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{TcpListener, TcpStream};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, Instant};
 
 use base64::{engine::general_purpose::URL_SAFE_NO_PAD, Engine};
@@ -16,6 +17,13 @@ const TOKEN_URL: &str = "https://oauth2.googleapis.com/token";
 const REVOKE_URL: &str = "https://oauth2.googleapis.com/revoke";
 const SIGN_IN_TIMEOUT: Duration = Duration::from_secs(180);
 const SERVICE: &str = "com.diwasupadhyay.quickmeetingnotes";
+
+/// Bumped to abandon a sign-in that is waiting on the browser.
+static ATTEMPT: AtomicU64 = AtomicU64::new(0);
+
+pub fn cancel_sign_in() {
+    ATTEMPT.fetch_add(1, Ordering::SeqCst);
+}
 
 /// Supplied at build time; see the README. Never read from the repository.
 fn client() -> Option<(&'static str, Option<&'static str>)> {
@@ -121,6 +129,8 @@ fn random_token() -> Result<String, String> {
 /// Runs the whole browser flow and returns a refresh token.
 pub fn sign_in() -> Result<String, String> {
     let (client_id, _) = client().ok_or("Calendar isn't configured in this build.")?;
+    // A newer attempt replaces any older one still waiting.
+    let attempt = ATTEMPT.fetch_add(1, Ordering::SeqCst) + 1;
     let failed = |e: std::io::Error| format!("Couldn't start sign-in: {e}");
     let listener = TcpListener::bind(("127.0.0.1", 0)).map_err(failed)?;
     listener.set_nonblocking(true).map_err(failed)?;
@@ -150,7 +160,7 @@ pub fn sign_in() -> Result<String, String> {
     tauri_plugin_opener::open_url(url.as_str(), None::<&str>)
         .map_err(|e| format!("Couldn't open the browser: {e}"))?;
 
-    let code = wait_for_code(&listener, &state)?;
+    let code = wait_for_code(&listener, &state, attempt)?;
     let body = request_token(vec![
         ("grant_type", "authorization_code"),
         ("code", &code),
@@ -175,9 +185,12 @@ pub fn sign_in() -> Result<String, String> {
         .ok_or_else(|| "Google returned no refresh token.".into())
 }
 
-fn wait_for_code(listener: &TcpListener, state: &str) -> Result<String, String> {
+fn wait_for_code(listener: &TcpListener, state: &str, attempt: u64) -> Result<String, String> {
     let deadline = Instant::now() + SIGN_IN_TIMEOUT;
     while Instant::now() < deadline {
+        if ATTEMPT.load(Ordering::SeqCst) != attempt {
+            return Err("Sign-in cancelled.".into());
+        }
         let Ok((stream, _)) = listener.accept() else {
             std::thread::sleep(Duration::from_millis(100));
             continue;
