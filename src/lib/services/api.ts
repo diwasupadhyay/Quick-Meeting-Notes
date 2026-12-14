@@ -1,0 +1,47 @@
+import { invoke } from "@tauri-apps/api/core";
+
+export type Theme = "system" | "light" | "dark";
+
+export interface Settings {
+  shortcut: string;
+  theme: Theme;
+}
+
+export interface AppInfo {
+  settings: Settings;
+  notesDir: string;
+  version: string;
+  startupError: string | null;
+}
+
+export interface Meeting {
+  id: string;
+  title: string;
+  time: string;
+}
+
+export interface CalendarState {
+  status: "not_configured" | "disconnected" | "connected" | "reconnect";
+  account: string | null;
+  lastSync: string | null;
+  error: string | null;
+  /** Meetings happening right now. */
+  meetings: Meeting[];
+  nextChange: string | null;
+}
+
+export const api = {
+  appInfo: () => invoke<AppInfo>("app_info"),
+  /** Returns the note's timestamp. */
+  saveNote: (id: string, text: string, meetingId: string | null) =>
+    invoke<string>("save_note", { id, text, meetingId }),
+  setShortcut: (shortcut: string) => invoke<void>("set_shortcut", { shortcut }),
+  setTheme: (theme: Theme) => invoke<void>("set_theme", { theme }),
+  openNotesFolder: () => invoke<void>("open_notes_folder"),
+  hidePanel: () => invoke<void>("hide_panel"),
+  quit: () => invoke<void>("quit"),
+  calendarState: () => invoke<CalendarState>("calendar_state"),
+  calendarSync: () => invoke<void>("calendar_sync"),
+  calendarConnect: () => invoke<void>("calendar_connect"),
+  calendarDisconnect: () => invoke<void>("calendar_disconnect"),
+};

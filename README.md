@@ -1,0 +1,90 @@
+# Quick Meeting Notes
+
+A small always-on-top panel for jotting notes during meetings. Notes are saved as plain TXT files,
+one per day, in `Documents/Quick Meeting Notes`. Google Calendar (read-only) names them after the
+meeting you're in.
+
+Shortcut: `Ctrl+Shift+Space` (Windows), `Option+Shift+Space` (macOS). `Enter` starts a new note,
+`Shift+Enter` adds a line, `Esc` hides the panel.
+
+## Develop
+
+Needs Node 24+, Rust stable and, on Windows, the Visual Studio C++ build tools and WebView2.
+
+```sh
+npm install
+npm run tauri dev     # run the app
+npm test              # frontend tests
+npm run check         # type check
+cargo test --manifest-path src-tauri/Cargo.toml
+npm run tauri build   # release build for this OS
+```
+
+## Google Calendar (developer, once)
+
+End users only sign in. The developer does this once:
+
+1. At <https://console.cloud.google.com>, create a project and enable **Google Calendar API**.
+2. Configure the OAuth consent screen: **External**. While it is in **Testing**, add every user's
+   Gmail address under **Test users**.
+3. Create an OAuth client of type **Desktop app**.
+4. Give the build its values, never the source:
+   - GitHub: repository **Settings → Secrets and variables → Actions**, add `GOOGLE_CLIENT_ID` and
+     `GOOGLE_CLIENT_SECRET`, then re-run the workflow.
+   - Local (PowerShell): `$env:GOOGLE_CLIENT_ID="…"; $env:GOOGLE_CLIENT_SECRET="…"; npm run tauri dev`
+
+Without them the app works and shows "Not set up in this build".
+
+About the secret: Google's desktop sign-in expects it, and
+[Google states](https://developers.google.com/identity/protocols/oauth2) that for installed apps it
+"is obviously not treated as a secret". It can be extracted from a distributed build; sign-in is
+protected by PKCE and a loopback redirect.
+
+Testing mode limits: at most 100 test users, and Google expires their sign-in **every 7 days**
+(the app then shows **Reconnect**). Publishing the consent screen removes the expiry; users see an
+"unverified app" warning until Google verifies it.
+
+## macOS build
+
+Every push to `main` builds an Apple Silicon `.dmg` (GitHub → Actions → latest run → Artifacts).
+It is ad-hoc signed, not notarised, so macOS blocks it on first open:
+
+1. Open the `.dmg` and drag the app to **Applications**.
+2. In Terminal: `xattr -cr "/Applications/Quick Meeting Notes.app"`
+3. Open the app. It has no Dock icon; use the shortcut, or open it again to show the panel.
+
+Before public distribution: add an Apple Developer ID and notarisation
+([Tauri guide](https://v2.tauri.app/distribute/sign/macos/)) using GitHub Actions secrets.
+
+### Test checklist for a real Mac
+
+- With another app (Zoom, browser) in front, press `Option+Shift+Space` and type without clicking.
+- `Cmd+C`, `Cmd+V`, `Cmd+A`, `Cmd+Z` work in the note box.
+- `Esc` hides the panel and focus returns to the previous app.
+- The panel stays above a full-screen app, can be dragged and resized, and reopens where it was.
+- Light and dark appearance both look right.
+- The note appears in `~/Documents/Quick Meeting Notes` (allow the folder prompt).
+- Settings → Connect, sign in with a test-user Gmail, and check the current meeting shows.
+- With two overlapping events, the panel asks which one.
+- After sleeping the Mac for 30+ minutes, the meeting shown is still correct.
+- Quit from Settings, reopen: earlier notes are still in the file.
+
+## Data and privacy
+
+- Notes never leave the computer. No analytics or telemetry.
+- The only network traffic is to Google, for sign-in and calendar reads.
+- The sign-in token is kept in the macOS Keychain / Windows Credential Manager.
+- `calendar.json` in the app data folder caches meeting titles and times and your account name.
+  **Disconnect** deletes both it and the token.
+- If the app is killed, text typed in the last half second may be lost.
+
+## Layout
+
+- `src/`: Svelte UI. It only calls Rust commands.
+- `src-tauri/src/services/`: notes file format, storage, settings, sign-in, calendar.
+- `src-tauri/src/platform.rs`: everything OS-specific.
+
+## Not built yet
+
+Launch at startup, start minimised, default position setting, choosing the notes folder, retention,
+menu bar icon, dashboard and search.

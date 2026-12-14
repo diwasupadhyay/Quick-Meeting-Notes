@@ -1,0 +1,182 @@
+<script lang="ts">
+  import { PhysicalSize } from "@tauri-apps/api/dpi";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
+  import { onMount, tick, untrack } from "svelte";
+  import { api, type CalendarState, type Meeting } from "../services/api";
+  import { selectMeeting } from "../utils/meetings";
+
+  let { calendar }: { calendar?: CalendarState } = $props();
+
+  const MAX_HEIGHT = 560; // logical px; past this the textarea scrolls
+  const DEBOUNCE_MS = 400;
+  const RETRY_MS = 5000;
+
+  let textarea: HTMLTextAreaElement;
+  let history = $state<HTMLUListElement>();
+  // Unique enough for one running app; avoids APIs that need a secure context.
+  let counter = 0;
+  const newId = () => `${Date.now()}-${++counter}`;
+  let id = newId();
+  let text = $state("");
+  let time = "";
+  let done = $state<{ time: string; text: string; meeting: string | null }[]>([]);
+  let status = $state<"" | "Saving" | "Saved" | "Not saved">("");
+  let error = $state("");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let dirty = false;
+  // Saves run one at a time so an older one can never land after a newer one.
+  let queue: Promise<boolean> = Promise.resolve(true);
+
+  const active = $derived(calendar?.meetings ?? []);
+  let choice = $state<string | null | undefined>(undefined);
+  const selection = $derived(selectMeeting(active, choice));
+  /** Fixed when typing starts, so a meeting ending mid-sentence doesn't move the note. */
+  let draft = $state<Meeting | null>(null);
+  const current = $derived(text ? draft : selection.meeting);
+  const needsChoice = $derived(selection.needsChoice && !current);
+  const options = $derived(
+    current && !active.some((m) => m.id === current.id) ? [current, ...active] : active,
+  );
+
+  // A different set of running meetings means asking again.
+  const activeKey = $derived(active.map((m) => m.id).join());
+  $effect(() => {
+    activeKey;
+    untrack(() => {
+      if (choice !== null) choice = undefined;
+    });
+  });
+
+  export function focus() {
+    textarea.focus();
+  }
+
+  /** Writes any pending text now. False means it could not be saved. */
+  export function flush(): Promise<boolean> {
+    clearTimeout(timer);
+    queue = queue.then(async () => {
+      if (!dirty) return true;
+      dirty = false;
+      try {
+        time = await api.saveNote(id, text, draft?.id ?? null);
+        error = "";
+        status = dirty ? "Saving" : "Saved";
+        return true;
+      } catch (e) {
+        dirty = true;
+        error = String(e);
+        status = "Not saved";
+        clearTimeout(timer);
+        timer = setTimeout(flush, RETRY_MS);
+        return false;
+      }
+    });
+    return queue;
+  }
+
+  function schedule() {
+    dirty = true;
+    status = "Saving";
+    clearTimeout(timer);
+    timer = setTimeout(flush, DEBOUNCE_MS);
+    grow();
+  }
+
+  function pick(value: string) {
+    choice = value || null;
+    draft = options.find((m) => m.id === value) ?? null;
+    if (text) {
+      dirty = true;
+      flush();
+    }
+    focus();
+  }
+
+  // shortcut: grows only, never shrinks back; track the user's own height if that gets annoying.
+  async function grow() {
+    await tick();
+    const overflow = textarea.scrollHeight - textarea.clientHeight;
+    if (overflow <= 0) return;
+    const appWindow = getCurrentWindow();
+    const scale = await appWindow.scaleFactor();
+    const size = await appWindow.innerSize();
+    const height = Math.min(size.height + Math.ceil(overflow * scale), Math.round(MAX_HEIGHT * scale));
+    if (height > size.height) await appWindow.setSize(new PhysicalSize(size.width, height));
+  }
+
+  async function onkeydown(e: KeyboardEvent) {
+    if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
+    e.preventDefault();
+    if (!text.trim()) return;
+    const finished = text;
+    // Keep the draft if it failed to save, or if more was typed while saving.
+    if (!(await flush()) || text !== finished) return;
+    done.push({ time, text: finished.trim(), meeting: draft?.title ?? null });
+    text = "";
+    id = newId();
+    await tick();
+    history?.scrollTo({ top: history.scrollHeight });
+  }
+
+  onMount(focus);
+</script>
+
+<div class="meeting" class:ask={needsChoice} class:live={current}>
+  <span class="dot" aria-hidden="true"></span>
+  {#if options.length}
+    <select
+      aria-label="Meeting for this note"
+      value={needsChoice ? "?" : (current?.id ?? "")}
+      onchange={(e) => pick(e.currentTarget.value)}
+    >
+      {#if needsChoice}
+        <option value="?" disabled>{active.length} meetings now: choose one</option>
+      {/if}
+      {#each options as meeting (meeting.id)}
+        <option value={meeting.id}>{meeting.title} · {meeting.time}</option>
+      {/each}
+      <option value="">Unassigned Notes</option>
+    </select>
+  {:else}
+    <span>Unassigned Notes</span>
+    {#if calendar?.status === "reconnect"}
+      <small>Reconnect calendar in Settings</small>
+    {:else if calendar?.error}
+      <small title={calendar.error}>Calendar offline</small>
+    {/if}
+  {/if}
+</div>
+
+{#if done.length}
+  <ul bind:this={history} aria-label="Notes saved this session">
+    {#each done as note}
+      <li>
+        <time>{note.time.slice(0, 5)}</time>
+        <span title={note.meeting ?? "Unassigned Notes"}>{note.text}</span>
+      </li>
+    {/each}
+  </ul>
+{/if}
+
+<div class="editor">
+  <textarea
+    bind:this={textarea}
+    bind:value={text}
+    oninput={schedule}
+    onbeforeinput={() => {
+      if (!text) draft = selection.meeting;
+    }}
+    {onkeydown}
+    aria-label="Note"
+    placeholder="What's worth remembering?"
+  ></textarea>
+</div>
+
+{#if error}
+  <p class="error" role="alert">{error} Your text is kept here and will be retried.</p>
+{/if}
+
+<footer>
+  <span><kbd>↵</kbd> new note <kbd>⇧↵</kbd> new line <kbd>esc</kbd> hide</span>
+  <span class="status" class:bad={status === "Not saved"} role="status">{status}</span>
+</footer>
