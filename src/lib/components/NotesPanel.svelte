@@ -44,9 +44,7 @@
   const activeKey = $derived(active.map((m) => m.id).join());
   $effect(() => {
     activeKey;
-    untrack(() => {
-      if (choice !== null) choice = undefined;
-    });
+    untrack(() => (choice = undefined));
   });
 
   export function focus() {

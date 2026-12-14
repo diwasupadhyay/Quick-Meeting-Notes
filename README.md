@@ -28,17 +28,19 @@ End users only sign in. The developer does this once:
 2. Configure the OAuth consent screen: **External**. While it is in **Testing**, add every user's
    Gmail address under **Test users**.
 3. Create an OAuth client of type **Desktop app**.
-4. Give the build its values, never the source:
-   - GitHub: repository **Settings → Secrets and variables → Actions**, add `GOOGLE_CLIENT_ID` and
-     `GOOGLE_CLIENT_SECRET`, then re-run the workflow.
-   - Local (PowerShell): `$env:GOOGLE_CLIENT_ID="…"; $env:GOOGLE_CLIENT_SECRET="…"; npm run tauri dev`
+4. Give the build the **Client ID**, never through the source:
+   - GitHub: repository **Settings → Secrets and variables → Actions**, add `GOOGLE_CLIENT_ID`,
+     then re-run the workflow.
+   - Local (PowerShell): `$env:GOOGLE_CLIENT_ID="…"; npm run tauri dev`
 
-Without them the app works and shows "Not set up in this build".
+Without it the app works and shows "Not set up in this build".
 
-About the secret: Google's desktop sign-in expects it, and
+**If Connect fails with `client_secret is missing`:** Google's token endpoint is refusing an ID on
+its own. The only fix is to add `GOOGLE_CLIENT_SECRET` the same way, which embeds it in the app.
+That is a choice to make knowingly: it can be extracted from any copy of the app.
 [Google states](https://developers.google.com/identity/protocols/oauth2) that for installed apps it
-"is obviously not treated as a secret". It can be extracted from a distributed build; sign-in is
-protected by PKCE and a loopback redirect.
+"is obviously not treated as a secret", and sign-in is also protected by PKCE and a loopback
+redirect.
 
 Testing mode limits: at most 100 test users, and Google expires their sign-in **every 7 days**
 (the app then shows **Reconnect**). Publishing the consent screen removes the expiry; users see an
