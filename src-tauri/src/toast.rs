@@ -162,6 +162,7 @@ fn refresh(app: &AppHandle) {
             continue;
         }
         // Never takes focus, so typing in the meeting app carries on undisturbed.
+        #[cfg_attr(not(windows), allow(unused_mut))]
         let mut builder =
             WebviewWindowBuilder::new(app, label(kind), WebviewUrl::App("index.html".into()))
                 .title(if kind == Kind::Ended {
