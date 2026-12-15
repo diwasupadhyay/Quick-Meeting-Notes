@@ -1,10 +1,11 @@
 <script lang="ts">
   import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
   import { api, type Card } from "./lib/services/api";
 
   // The same page serves two windows: the corner reminders and the centred question.
-  const ask = new URLSearchParams(location.search).get("view") === "prompt";
+  const ask = getCurrentWindow().label === "prompt";
 
   let cards = $state<Card[]>([]);
   let now = $state(Date.now());
@@ -81,7 +82,7 @@
 
 <style>
   :global(html body #app) { padding: 0; }
-  .stack { display: flex; flex-direction: column; gap: 8px; padding: 10px; box-sizing: border-box; }
+  .stack { display: flex; flex-direction: column; gap: 8px; padding: 2px; box-sizing: border-box; }
   article {
     position: relative;
     overflow: hidden;
@@ -93,7 +94,7 @@
     box-sizing: border-box;
     background: var(--bg);
     border-radius: 16px;
-    box-shadow: 0 0 0 0.5px #00000055, inset 0 0 0 0.5px var(--line), 0 3px 10px #00000040;
+    box-shadow: 0 0 0 0.5px #00000055, inset 0 0 0 0.5px var(--line);
     animation: in 220ms cubic-bezier(0.2, 0.9, 0.3, 1);
   }
   article.ask { height: 172px; }

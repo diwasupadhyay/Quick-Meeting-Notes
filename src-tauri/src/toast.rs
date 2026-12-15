@@ -14,8 +14,8 @@ use crate::services::reminder_service::{Card, Kind};
 use crate::sound::Sound;
 
 const MARGIN: f64 = 14.0;
-/// Room around a card for its shadow, which the page draws.
-const PAD: f64 = 20.0;
+/// Room around a card so its outline is not cut off by the window edge.
+const PAD: f64 = 4.0;
 const GAP: f64 = 8.0;
 const MAX_CARDS: usize = 3;
 /// How long a card stays when the sound is off, and how long the question waits for an answer.
@@ -162,28 +162,36 @@ fn refresh(app: &AppHandle) {
             continue;
         }
         // Never takes focus, so typing in the meeting app carries on undisturbed.
-        let built = WebviewWindowBuilder::new(
-            app,
-            label(kind),
-            WebviewUrl::App(format!("index.html?view={}", label(kind)).into()),
-        )
-        .title(if kind == Kind::Ended {
-            "Which meeting?"
-        } else {
-            "Meeting reminder"
-        })
-        .inner_size(w, h)
-        .position(x, y)
-        .decorations(false)
-        .transparent(true)
-        .shadow(false)
-        .resizable(false)
-        .always_on_top(true)
-        .skip_taskbar(true)
-        .visible_on_all_workspaces(true)
-        .focused(false)
-        .focusable(false)
-        .build();
+        let mut builder =
+            WebviewWindowBuilder::new(app, label(kind), WebviewUrl::App("index.html".into()))
+                .title(if kind == Kind::Ended {
+                    "Which meeting?"
+                } else {
+                    "Meeting reminder"
+                })
+                .inner_size(w, h)
+                .position(x, y)
+                .decorations(false)
+                .transparent(true)
+                .shadow(false)
+                .resizable(false)
+                .always_on_top(true)
+                .skip_taskbar(true)
+                .visible_on_all_workspaces(true)
+                .focused(false)
+                .focusable(false);
+        // WebView2 refuses a second window whose browser arguments differ from the first's.
+        #[cfg(windows)]
+        if let Some(args) = app
+            .config()
+            .app
+            .windows
+            .first()
+            .and_then(|w| w.additional_browser_args.as_deref())
+        {
+            builder = builder.additional_browser_args(args);
+        }
+        let built = builder.build();
         if let Err(e) = built {
             eprintln!("couldn't show the reminder: {e}");
         }

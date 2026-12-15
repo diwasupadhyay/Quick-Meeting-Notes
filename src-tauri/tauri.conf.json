@@ -15,10 +15,10 @@
       {
         "label": "main",
         "title": "Quick Meeting Notes",
-        "width": 440,
-        "height": 420,
-        "minWidth": 400,
-        "minHeight": 380,
+        "width": 444,
+        "height": 424,
+        "minWidth": 404,
+        "minHeight": 384,
         "center": true,
         "visible": false,
         "decorations": false,
@@ -26,7 +26,8 @@
         "shadow": false,
         "alwaysOnTop": true,
         "skipTaskbar": true,
-        "maximizable": false
+        "maximizable": false,
+        "additionalBrowserArgs": "--disable-gpu --disable-features=msWebOOUI,msPdfOCR,msSmartScreenProtection --renderer-process-limit=1 --js-flags=--max-old-space-size=48"
       }
     ],
     "security": {
@@ -36,7 +37,15 @@
   "bundle": {
     "active": true,
     "targets": "all",
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "macOS": { "signingIdentity": "-" }
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "macOS": {
+      "signingIdentity": "-"
+    }
   }
 }
