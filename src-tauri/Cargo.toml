@@ -26,6 +26,9 @@ tauri-plugin-single-instance = "2"
 tauri-plugin-window-state = "2"
 ureq = { version = "3", features = ["json"] }
 
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = ["Win32_Media_Audio"] }
+
 [profile.release]
 codegen-units = 1
 lto = true

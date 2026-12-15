@@ -19,6 +19,13 @@ pub enum Theme {
 pub struct Settings {
     pub shortcut: String,
     pub theme: Theme,
+    pub reminders: bool,
+    pub reminder_lead_min: u32,
+    /// 0 turns the sound off.
+    pub sound_secs: u32,
+    pub sound: String,
+    /// Minutes between calendar syncs.
+    pub sync_min: u32,
 }
 
 impl Default for Settings {
@@ -26,6 +33,11 @@ impl Default for Settings {
         Self {
             shortcut: crate::platform::DEFAULT_SHORTCUT.into(),
             theme: Theme::System,
+            reminders: true,
+            reminder_lead_min: 2,
+            sound_secs: 15,
+            sound: "chime".into(),
+            sync_min: 30,
         }
     }
 }

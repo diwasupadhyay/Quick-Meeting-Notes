@@ -1,6 +1,8 @@
 mod commands;
 mod platform;
 mod services;
+mod sound;
+mod toast;
 mod tray;
 mod window;
 
@@ -10,7 +12,10 @@ use tauri::{Manager, WindowEvent};
 use tauri_plugin_global_shortcut::ShortcutState;
 
 use commands::AppState;
-use services::{calendar_service::Calendar, notes_service::NotesStore, settings_service};
+use services::{
+    calendar_service::Calendar, notes_service::NotesStore, reminder_service::Reminders,
+    settings_service,
+};
 
 pub fn run() {
     let app = tauri::Builder::default()
@@ -46,8 +51,19 @@ pub fn run() {
             commands::calendar::calendar_connect,
             commands::calendar::calendar_cancel_connect,
             commands::calendar::calendar_disconnect,
+            commands::reminders::toast_cards,
+            commands::reminders::toast_dismiss,
+            commands::reminders::toast_action,
+            commands::reminders::toast_preview,
+            commands::reminders::set_reminders,
+            commands::reminders::sound_sample,
+            commands::reminders::set_sync_every,
         ])
         .on_window_event(|window, event| {
+            // Only the notes panel hides; a reminder card just closes.
+            if window.label() != "main" {
+                return;
+            }
             if let WindowEvent::CloseRequested { api, .. } = event {
                 api.prevent_close();
                 window::hide(window.app_handle());
@@ -83,10 +99,13 @@ pub fn run() {
             });
             // Shown before the calendar is managed, so only the schedule syncs at startup.
             window::show(app.handle());
+            app.manage(Reminders::default());
+            app.manage(toast::Toasts::default());
             app.manage(Calendar::load(
                 app.path().app_data_dir()?.join("calendar.json"),
             ));
             commands::calendar::start_schedule(app.handle().clone());
+            commands::reminders::start_scheduler(app.handle().clone());
             Ok(())
         })
         .build(tauri::generate_context!())

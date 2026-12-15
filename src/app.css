@@ -129,8 +129,13 @@ section { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-directio
 .row > button, .actions { flex: none; }
 .row > span { min-width: 0; }
 .actions { display: flex; align-items: center; gap: 6px; }
+.switch { flex: none; position: relative; width: 38px; height: 22px; padding: 0; border-radius: 11px; background: var(--fill); }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0000004d; transition: transform 160ms; }
+.switch[aria-checked="true"] { background: #30d158; }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
 .segmented { display: flex; padding: 2px; gap: 2px; background: var(--fill); border-radius: 9px; }
-.segmented button { background: none; text-transform: capitalize; color: var(--muted); border-radius: 7px; padding: 2px 11px; }
+.segmented button::first-letter { text-transform: uppercase; }
+.segmented button { background: none; color: var(--muted); border-radius: 7px; padding: 2px 11px; }
 .segmented button[aria-pressed="true"] { background: color-mix(in srgb, var(--card), var(--fg) 8%); color: var(--fg); box-shadow: 0 1px 3px #0000003d; }
 small { display: block; color: var(--muted); font-size: 11px; overflow-wrap: anywhere; }
 .clip { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

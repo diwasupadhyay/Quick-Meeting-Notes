@@ -7,6 +7,15 @@ meeting you're in.
 Shortcut: `Ctrl+Shift+Space` (Windows), `Option+Shift+Space` (macOS). `Enter` starts a new note,
 `Shift+Enter` adds a line, `Esc` hides the panel.
 
+A card in the screen corner (top right on Mac, bottom right on Windows) appears 2 minutes before
+each meeting, with a chime that stops after 15 seconds or when you close it. If you wrote in a
+meeting that has just ended and another is about to start, the card asks which one you are in.
+The card stays for as long as its sound plays (10, 15 or 25 seconds) with a countdown bar. When
+you are in a meeting that has just ended and another follows, a question appears in the middle of
+the screen; if you do nothing for 30 seconds it moves your notes to the next meeting. Settings
+let you choose the minutes before, the card duration, the alert tone (or none) and how often the
+calendar syncs (15, 30 or 60 minutes), with a Preview button.
+
 If a call runs over, the meeting you were writing in stays selected until an hour after your last
 note. If another meeting has started by then, the panel asks which one.
 

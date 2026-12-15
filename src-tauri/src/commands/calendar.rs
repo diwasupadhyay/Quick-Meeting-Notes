@@ -3,12 +3,16 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use crate::commands::AppState;
 use crate::services::auth_service;
-use crate::services::calendar_service::{Calendar, Snapshot, SYNC_EVERY_MINUTES};
+use crate::services::calendar_service::{Calendar, Snapshot};
+use crate::services::reminder_service::Reminders;
 use crate::window;
 
 fn announce(app: &AppHandle) {
     let _ = app.emit("calendar-changed", ());
+    // New meetings may mean a new reminder is due sooner.
+    app.state::<Reminders>().plan.poke();
 }
 
 fn sync_and_announce(app: &AppHandle) {
@@ -16,17 +20,25 @@ fn sync_and_announce(app: &AppHandle) {
     announce(app);
 }
 
-/// Syncs at startup and then every half hour. Does nothing until a calendar is connected.
+fn interval(app: &AppHandle) -> u32 {
+    app.state::<AppState>().settings.lock().unwrap().sync_min
+}
+
+/// Syncs at startup and then at the chosen interval. Does nothing until a calendar is connected.
 pub fn start_schedule(app: AppHandle) {
     thread::spawn(move || loop {
         sync_and_announce(&app);
-        thread::sleep(Duration::from_secs(SYNC_EVERY_MINUTES as u64 * 60));
+        let wait = Duration::from_secs(u64::from(interval(&app)) * 60);
+        app.state::<Reminders>().sync.sleep(wait);
     });
 }
 
 /// Catches up after sleep, when the timer above may not have advanced.
 pub fn sync_if_stale(app: &AppHandle) {
-    if app.try_state::<Calendar>().is_some_and(|c| c.is_stale()) {
+    if app
+        .try_state::<Calendar>()
+        .is_some_and(|c| c.is_stale(i64::from(interval(app))))
+    {
         let app = app.clone();
         thread::spawn(move || sync_and_announce(&app));
     }

@@ -1,4 +1,5 @@
 pub mod calendar;
+pub mod reminders;
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -8,6 +9,7 @@ use tauri::{AppHandle, State};
 
 use crate::services::calendar_service::Calendar;
 use crate::services::notes_service::{NotesStore, Section};
+use crate::services::reminder_service::Reminders;
 use crate::services::settings_service::{self, Settings, Theme};
 use crate::{platform, tray, window};
 
@@ -42,22 +44,29 @@ pub fn app_info(app: AppHandle, state: State<AppState>) -> AppInfo {
 pub fn save_note(
     state: State<AppState>,
     calendar: State<Calendar>,
+    reminders: State<Reminders>,
     id: String,
     text: String,
     meeting_id: Option<String>,
 ) -> Result<String, String> {
     // A meeting that has since left the cache keeps the note where it already is.
-    let section = match meeting_id {
-        Some(meeting) => calendar.section_for(&meeting),
+    let section = match meeting_id.as_deref() {
+        Some(meeting) => calendar.section_for(meeting),
         None => Some(Section::Unassigned),
     };
     let now = chrono::Local::now().naive_local();
-    state
+    let in_meeting = matches!(section, Some(Section::Meeting { .. }));
+    let time = state
         .notes
         .lock()
         .unwrap()
         .save(&id, &text, section, now)
-        .map_err(|e| format!("Couldn't save the note: {e}."))
+        .map_err(|e| format!("Couldn't save the note: {e}."))?;
+    // Remembered so "still in it?" is asked only about a meeting you wrote in.
+    if let Some(meeting) = meeting_id.filter(|_| in_meeting && !text.trim().is_empty()) {
+        reminders.note(&meeting);
+    }
+    Ok(time)
 }
 
 #[tauri::command]

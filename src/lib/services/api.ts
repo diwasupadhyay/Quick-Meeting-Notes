@@ -5,6 +5,11 @@ export type Theme = "system" | "light" | "dark";
 export interface Settings {
   shortcut: string;
   theme: Theme;
+  reminders: boolean;
+  reminder_lead_min: number;
+  sound_secs: number;
+  sound: string;
+  sync_min: number;
 }
 
 export interface AppInfo {
@@ -33,6 +38,16 @@ export interface CalendarState {
   nextChange: string | null;
 }
 
+export interface Card {
+  key: string;
+  kind: "starting" | "ended";
+  meeting: Meeting;
+  /** For "ended": the meeting about to start. */
+  next: Meeting | null;
+  startsAt: string;
+  expiresAt: string;
+}
+
 export const api = {
   appInfo: () => invoke<AppInfo>("app_info"),
   /** Returns the note's timestamp. */
@@ -43,6 +58,15 @@ export const api = {
   openNotesFolder: () => invoke<void>("open_notes_folder"),
   hidePanel: () => invoke<void>("hide_panel"),
   quit: () => invoke<void>("quit"),
+  setReminders: (enabled: boolean, lead: number, sound: number, tone: string) =>
+    invoke<void>("set_reminders", { enabled, lead, sound, tone }),
+  soundSample: (tone: string) => invoke<void>("sound_sample", { tone }),
+  setSyncEvery: (minutes: number) => invoke<void>("set_sync_every", { minutes }),
+  toastCards: () => invoke<Card[]>("toast_cards"),
+  toastDismiss: (key: string) => invoke<void>("toast_dismiss", { key }),
+  toastAction: (key: string, meetingId: string | null, open: boolean) =>
+    invoke<void>("toast_action", { key, meetingId, open }),
+  toastPreview: () => invoke<void>("toast_preview"),
   calendarState: () => invoke<CalendarState>("calendar_state"),
   calendarSync: () => invoke<void>("calendar_sync"),
   calendarConnect: () => invoke<void>("calendar_connect"),

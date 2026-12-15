@@ -86,6 +86,11 @@
     });
   }
 
+  /** Called when a reminder card's button picks the meeting. */
+  export function choose(id: string) {
+    pick(id);
+  }
+
   export function focus() {
     textarea.focus();
   }

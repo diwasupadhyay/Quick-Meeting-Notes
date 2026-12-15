@@ -1,5 +1,6 @@
 <script lang="ts">
   import { listen } from "@tauri-apps/api/event";
+  import { getCurrentWindow, PhysicalSize } from "@tauri-apps/api/window";
   import { onMount } from "svelte";
   import Icon from "./lib/components/Icon.svelte";
   import NotesPanel from "./lib/components/NotesPanel.svelte";
@@ -11,6 +12,20 @@
   let loadError = $state("");
   let showSettings = $state(false);
   let notes = $state<NotesPanel>();
+
+  // Settings is taller than the notes panel: the window grows while it is open, then goes back.
+  let heightBefore = 0;
+  async function fitSettings(open: boolean) {
+    const win = getCurrentWindow();
+    const [scale, size] = await Promise.all([win.scaleFactor(), win.innerSize()]);
+    if (open && size.height < Math.round(600 * scale)) {
+      heightBefore = size.height;
+      await win.setSize(new PhysicalSize(size.width, Math.round(600 * scale)));
+    } else if (!open && heightBefore) {
+      await win.setSize(new PhysicalSize(size.width, heightBefore));
+      heightBefore = 0;
+    }
+  }
 
   let sync = $state<"idle" | "busy" | "done">("idle");
   const linked = $derived(calendar?.status === "connected" || calendar?.status === "reconnect");
@@ -58,6 +73,10 @@
     const listeners = [
       listen("calendar-changed", loadCalendar),
       listen("quit-requested", quit),
+      listen<string>("meeting-choice", async (e) => {
+        await loadCalendar();
+        notes?.choose(e.payload);
+      }),
       listen("panel-shown", () => {
         loadCalendar();
         if (!showSettings) notes?.shown();
@@ -68,6 +87,7 @@
 
   function toggleSettings() {
     showSettings = !showSettings;
+    fitSettings(showSettings);
     if (!showSettings) requestAnimationFrame(() => notes?.focus());
   }
 

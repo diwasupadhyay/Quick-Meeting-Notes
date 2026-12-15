@@ -15,7 +15,6 @@ use super::notes_service::Section;
 use super::storage_service::{read_optional, write_atomic};
 
 const EVENTS_URL: &str = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
-pub const SYNC_EVERY_MINUTES: i64 = 30;
 const FIELDS: &str = "summary,nextPageToken,items(id,status,summary,eventType,start,end,attendees(self,responseStatus))";
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -209,6 +208,10 @@ impl Calendar {
         }
     }
 
+    pub fn meetings(&self) -> Vec<Meeting> {
+        self.inner.lock().unwrap().cache.meetings.clone()
+    }
+
     pub fn section_for(&self, meeting_id: &str) -> Option<Section> {
         let inner = self.inner.lock().unwrap();
         inner
@@ -220,13 +223,13 @@ impl Calendar {
     }
 
     /// Covers startup and waking from sleep without watching OS power events.
-    pub fn is_stale(&self) -> bool {
+    pub fn is_stale(&self, minutes: i64) -> bool {
         let inner = self.inner.lock().unwrap();
         inner.cache.connected
             && inner
                 .cache
                 .last_sync
-                .is_none_or(|t| Utc::now() - t >= Duration::minutes(SYNC_EVERY_MINUTES))
+                .is_none_or(|t| Utc::now() - t >= Duration::minutes(minutes))
     }
 
     fn save(&self, cache: &Cache) -> Result<(), String> {
