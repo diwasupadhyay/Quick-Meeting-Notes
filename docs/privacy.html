@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Privacy policy - Quick Meeting Notes</title>
+<link rel="stylesheet" href="style.css"></head>
+<body><main>
+<nav><a href="./">Home</a><a href="privacy.html">Privacy policy</a><a href="https://github.com/diwasupadhyay/Quick-Meeting-Notes">GitHub</a></nav>
+<h1>Privacy policy</h1>
+<p class="muted">Quick Meeting Notes &middot; Effective 20 December 2026</p>
+
+<p>Quick Meeting Notes is a desktop app that runs on your computer. This page explains what it does with your data. The short version: your notes and calendar details stay on your computer, and the developer never receives them.</p>
+
+<h2>What the app accesses</h2>
+<p>If you choose to connect Google Calendar, the app asks for one permission: <code>calendar.events.readonly</code>, which lets it read your calendar events. It cannot create, change or delete anything. From each event the app reads the title, start and end times, the event type, whether it is cancelled or all-day, and your own response (for example, whether you declined). It also reads the name of your primary calendar, which is your account email, to show which account is connected.</p>
+<p>Connecting is optional. Without it the app still takes notes; they are filed under "Unassigned Notes".</p>
+
+<h2>What the app uses it for</h2>
+<p>Only to show your meetings in the app, to work out which meeting you are in, to file your notes under it, and to show reminders. Nothing else.</p>
+
+<h2>Where your data is stored</h2>
+<ul>
+<li><strong>Your notes</strong> are plain text files in <code>Documents/Quick Meeting Notes</code> on your computer.</li>
+<li><strong>Meeting details</strong> (titles, times and your account name) are cached in a small file in the app's data folder on your computer, so the app works between syncs.</li>
+<li><strong>Your Google sign-in token</strong> is kept in the macOS Keychain or the Windows Credential Manager, never in a plain file.</li>
+</ul>
+<p>The developer runs no server for this app and cannot see any of this. The app sends data to one place only: Google, to sign you in and read your calendar.</p>
+
+<h2>What we don't do</h2>
+<ul>
+<li>No analytics, tracking or telemetry.</li>
+<li>No advertising.</li>
+<li>We don't sell, share or transfer your data to anyone, because we never receive it.</li>
+<li>No human reads your calendar data.</li>
+</ul>
+<p>The app's use of information received from Google APIs follows the <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data Policy</a>, including its Limited Use requirements.</p>
+
+<h2>Your choices</h2>
+<ul>
+<li><strong>Disconnect</strong> in the app's Settings deletes the stored sign-in token and the cached calendar file.</li>
+<li>You can also remove the app's access any time at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+<li>Your notes are ordinary files. Delete or edit them whenever you like. Uninstalling the app does not delete them.</li>
+</ul>
+
+<h2>Children</h2>
+<p>The app is not directed at children under 13.</p>
+
+<h2>Changes</h2>
+<p>If this policy changes, the new version will be posted here with a new date. The full source code is public, so you can check what the app does.</p>
+
+<h2>Contact</h2>
+<p>Questions? Open an issue at <a href="https://github.com/diwasupadhyay/Quick-Meeting-Notes/issues">github.com/diwasupadhyay/Quick-Meeting-Notes/issues</a>.</p>
+
+<footer>Source code: <a href="https://github.com/diwasupadhyay/Quick-Meeting-Notes">github.com/diwasupadhyay/Quick-Meeting-Notes</a></footer>
+</main></body></html>
